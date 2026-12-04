@@ -1227,6 +1227,7 @@ class Interface(Logger, EventListener):
         *,
         next_height: Optional[int] = None,  # sync target. typically the tip, except in unit tests
     ) -> Tuple[ChainResolutionMode, int]:
+        assert self.network.bhi_lock.locked()  # we hope it is the current task holding the lock, but cannot check
         if next_height is None:
             next_height = self.tip
         last = None  # type: Optional[ChainResolutionMode]
@@ -1262,6 +1263,7 @@ class Interface(Logger, EventListener):
         self,
         height: int,
     ) -> Tuple[ChainResolutionMode, int]:
+        assert self.network.bhi_lock.locked()  # we hope it is the current task holding the lock, but cannot check
         assert 0 <= height <= self.tip, (height, self.tip)
         await self._maybe_warm_headers_cache(
             from_height=height,
@@ -1292,7 +1294,10 @@ class Interface(Logger, EventListener):
             self._blockchain.save_header(header)
             return ChainResolutionMode.CATCHUP, height
 
+        assert chain
         good, bad, bad_header = await self._search_headers_binary(height, bad, bad_header, chain)
+
+        assert self.blockchain
         return await self._resolve_potential_chain_fork_given_forkpoint(good, bad, bad_header)
 
     async def _search_headers_binary(
@@ -1300,8 +1305,9 @@ class Interface(Logger, EventListener):
         height: int,
         bad: int,
         bad_header: dict,
-        chain: Optional[Blockchain],
+        chain: Blockchain,
     ) -> Tuple[int, int, dict]:
+        assert self.network.bhi_lock.locked()  # we hope it is the current task holding the lock, but cannot check
         assert bad == bad_header['block_height']
         self._assert_header_does_not_check_against_any_chain(bad_header)
 
@@ -1338,6 +1344,8 @@ class Interface(Logger, EventListener):
         bad: int,
         bad_header: dict,
     ) -> Tuple[ChainResolutionMode, int]:
+        assert self.network.bhi_lock.locked()  # we hope it is the current task holding the lock, but cannot check
+        assert self.blockchain
         assert good + 1 == bad
         assert bad == bad_header['block_height']
         self._assert_header_does_not_check_against_any_chain(bad_header)
@@ -1365,6 +1373,8 @@ class Interface(Logger, EventListener):
         *,
         header: dict,
     ) -> Tuple[int, dict, int, dict]:
+        assert self.network.bhi_lock.locked()  # we hope it is the current task holding the lock, but cannot check
+
         async def iterate():
             nonlocal height, header
             checkp = False
