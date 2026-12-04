@@ -193,7 +193,7 @@ class SPV(NetworkJobOnDefaultServer):
 
     async def _maybe_undo_verifications(self):
         old_chain = self.blockchain
-        cur_chain = self.network.blockchain()
+        cur_chain = self.interface.blockchain()
         if cur_chain != old_chain:
             self.blockchain = cur_chain
             above_height = cur_chain.get_height_of_last_common_block_with_chain(old_chain)

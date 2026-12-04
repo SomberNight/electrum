@@ -809,13 +809,11 @@ class Interface(Logger, EventListener):
 
         assert self.tip_header
         chain = self.bc_mgr.check_header(self.tip_header)
-        if not chain:
-            self._blockchain = self.bc_mgr.get_best_chain()
-        else:
+        if chain:
             self._blockchain = chain
-        assert self._blockchain is not None
-
-        self.logger.info(f"set blockchain with height {self._blockchain.height()}")
+            self.logger.info(f"set blockchain with height {chain.height()}")
+        else:
+            self.logger.info(f"could not set blockchain yet. we are prob missing intermediate headers")
 
         self.ready.set_result(1)
 
@@ -1214,7 +1212,7 @@ class Interface(Logger, EventListener):
         try:
             async with self.network.bhi_lock(priority=priority):
                 self._bhi_lock_taken_time = time.monotonic()
-                if self._blockchain.height() >= height and self._blockchain.check_header(header):
+                if self._blockchain and self._blockchain.height() >= height and self._blockchain.check_header(header):
                     # another interface amended the blockchain
                     return False
                 await self.sync_until(height)
